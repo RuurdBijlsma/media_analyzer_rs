@@ -59,21 +59,35 @@ pub async fn get_weather_info(
     datetime: DateTime<Utc>,
     weather_search_radius_km: f64,
 ) -> Result<WeatherInfo, WeatherError> {
-    let hourly_frame = client
-        .hourly()
+    // The nearest station may have a file for the year but no observation for
+    // the exact hour, so try the closest few and keep the first matching row.
+    let stations = client
+        .find_stations()
         .location(LatLon(gps_info.latitude, gps_info.longitude))
-        .year(datetime.year())
         .max_distance_km(weather_search_radius_km)
-        .call()
-        .await?;
+        .station_limit(3)
+        .call();
 
-    // Handle the case where there is data, but not for the specific hour requested
-    let weather_info = hourly_frame
-        .get_at(datetime)
-        .map_err(|_| WeatherError::NoDataAvailable)?
-        .collect_single_hourly();
+    let mut weather_info = None;
+    for candidate in stations {
+        let Ok(frame) = client
+            .hourly()
+            .station(&candidate.station.id)
+            .year(datetime.year())
+            .call()
+            .await
+        else {
+            continue;
+        };
+        if let Ok(row) = frame
+            .get_at(datetime)
+            .and_then(|frame| frame.collect_single_hourly())
+        {
+            weather_info = Some(row);
+            break;
+        }
+    }
 
-    let weather_info = weather_info.ok();
     let sun_info = compute_sun_info(datetime, gps_info)?;
 
     Ok(WeatherInfo {
@@ -181,5 +195,40 @@ mod tests {
         // For the hourly data, we can't assert specific values, but we can check if we got *something*.
         // The service is not guaranteed to have data for every hour, so `is_some()` is a good enough check.
         println!("Received hourly data: {:?}", weather_info.hourly);
+    }
+
+    /// The nearest station (16442) has 2025 data but no row at this hour; the
+    /// closest station with the observation (16450) must be used instead.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn test_weather_falls_back_to_station_with_matching_hour() {
+        let client = Meteostat::new()
+            .await
+            .expect("Failed to create Meteostat client");
+        let gps_info = GpsInfo {
+            latitude: 38.029_080_555_555_6,
+            longitude: 14.040_027_777_777_8,
+            altitude: Some(136.0),
+            location: LocationName {
+                latitude: 38.038_56,
+                longitude: 14.022_85,
+                name: "Cefalu".to_string(),
+                admin1: "Sicily".to_string(),
+                admin2: String::new(),
+                country_code: "IT".to_string(),
+                country_name: Some("Italy".to_string()),
+            },
+            image_direction: None,
+            image_direction_ref: None,
+        };
+        let datetime = Utc.with_ymd_and_hms(2025, 1, 10, 13, 15, 0).unwrap();
+
+        let weather_info = get_weather_info(&client, &gps_info, datetime, 100.0)
+            .await
+            .expect("weather lookup should succeed");
+
+        assert!(
+            weather_info.hourly.is_some(),
+            "expected hourly weather from a nearby station"
+        );
     }
 }
