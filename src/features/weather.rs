@@ -1,7 +1,7 @@
 use crate::GpsInfo;
 use crate::features::error::WeatherError;
-use chrono::{DateTime, Utc};
-use meteostat::{Hourly, LatLon, Meteostat, RequiredData};
+use chrono::{DateTime, Datelike, Utc};
+use meteostat::{Hourly, LatLon, Meteostat};
 use serde::{Deserialize, Serialize};
 use sunrise::{Coordinates, DawnType, SolarDay, SolarEvent};
 
@@ -62,7 +62,7 @@ pub async fn get_weather_info(
     let hourly_frame = client
         .hourly()
         .location(LatLon(gps_info.latitude, gps_info.longitude))
-        .required_data(RequiredData::SpecificDate(datetime.date_naive()))
+        .year(datetime.year())
         .max_distance_km(weather_search_radius_km)
         .call()
         .await?;
