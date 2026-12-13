@@ -25,11 +25,11 @@ jobs:
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
 
-      - name: Cache and install system dependencies
-        uses: awalsh128/cache-apt-pkgs-action@latest
-        with:
-          packages: libfontconfig1-dev pkg-config exiftool
-          version: 1.0
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libfontconfig1-dev pkg-config libimage-exiftool-perl
+          exiftool -ver
 
       - name: Check formatting
         run: cargo fmt --all -- --check
