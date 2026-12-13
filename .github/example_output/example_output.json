@@ -240,12 +240,12 @@
     "compressorId": null
   },
   "time": {
-    "datetimeUtc": "2025-01-10T13:15:51Z",
+    "datetimeUtc": "2025-01-10T13:15:53.512Z",
     "datetimeLocal": "2025-01-10T14:15:53.512",
     "timezone": {
       "name": "Europe/Rome",
       "offsetSeconds": 3600,
-      "source": "GPSDateTime confirmed by DateTimeOriginal + SubSecTimeOriginal @ GPS location"
+      "source": "OffsetTimeOriginal confirmed by GPS"
     },
     "sourceDetails": {
       "timeSource": "DateTimeOriginal + SubSecTimeOriginal",
@@ -272,7 +272,6 @@
     "hourly": {
       "datetime": "2025-01-10T13:00:00Z",
       "temperature": 12.5,
-      "dew_point": 4.7,
       "relative_humidity": 59,
       "precipitation": 0.0,
       "snow": null,
@@ -281,6 +280,7 @@
       "peak_wind_gust": null,
       "pressure": 1017.9,
       "sunshine_minutes": null,
+      "cloud_cover": 6,
       "condition": "Fair"
     },
     "sunInfo": {
