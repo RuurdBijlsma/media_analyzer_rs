@@ -1,6 +1,6 @@
 use crate::GpsInfo;
 use crate::features::error::WeatherError;
-use chrono::{DateTime, Datelike, Utc};
+use chrono::{DateTime, Utc};
 use meteostat::{Hourly, LatLon, Meteostat};
 use serde::{Deserialize, Serialize};
 use sunrise::{Coordinates, DawnType, SolarDay, SolarEvent};
@@ -60,33 +60,14 @@ pub async fn get_weather_info(
     weather_search_radius_km: f64,
 ) -> Result<WeatherInfo, WeatherError> {
     // The nearest station may have a file for the year but no observation for
-    // the exact hour, so try the closest few and keep the first matching row.
-    let stations = client
-        .find_stations()
-        .location(LatLon(gps_info.latitude, gps_info.longitude))
+    // the exact hour; `at` tries the closest few and keeps the first matching row.
+    let weather_info = client
+        .hourly()
+        .at(LatLon(gps_info.latitude, gps_info.longitude), datetime)
         .max_distance_km(weather_search_radius_km)
-        .station_limit(3)
-        .call();
-
-    let mut weather_info = None;
-    for candidate in stations {
-        let Ok(frame) = client
-            .hourly()
-            .station(&candidate.station.id)
-            .year(datetime.year())
-            .call()
-            .await
-        else {
-            continue;
-        };
-        if let Ok(row) = frame
-            .get_at(datetime)
-            .and_then(|frame| frame.collect_single_hourly())
-        {
-            weather_info = Some(row);
-            break;
-        }
-    }
+        .call()
+        .await
+        .ok();
 
     let sun_info = compute_sun_info(datetime, gps_info)?;
 
