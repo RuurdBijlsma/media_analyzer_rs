@@ -39,7 +39,7 @@ Add `media_analyzer` to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-media_analyzer = "0.10.9"
+media_analyzer = "0.10.10"
 ```
 
 ```rust
